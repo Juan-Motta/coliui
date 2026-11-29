@@ -62,6 +62,15 @@ enum Palette {
     /// Selected row in a card list (profiles).
     static let rowSelected = dynamic(rgb(0, 102, 204, 0.10), rgb(77, 163, 255, 0.18))
 
+    /// A settings row that offers an action on a pending change (Reopen now).
+    static let notice = dynamic(rgb(0, 102, 204, 0.06), rgb(77, 163, 255, 0.12))
+    /// The engine marks in the engine chooser: Colima, OrbStack, Docker Desktop, Rancher Desktop, custom socket.
+    static let engineColima = Color(nsColor: rgb(0x3A, 0x3A, 0x3C))
+    static let engineOrbStack = Color(nsColor: rgb(0x7C, 0x5C, 0xD6))
+    static let engineDockerDesktop = Color(nsColor: rgb(0x0A, 0x6F, 0xD6))
+    static let engineRancher = Color(nsColor: rgb(0x1E, 0x7F, 0x3C))
+    static let engineCustom = Color(nsColor: rgb(0xAE, 0xAE, 0xB2))
+
     /// Cleanup option cards when selected.
     static let optionSelected = dynamic(rgb(0xF6, 0xF9, 0xFE), rgb(77, 163, 255, 0.1))
     static let optionSelectedBorder = dynamic(rgb(0, 102, 204, 0.4), rgb(77, 163, 255, 0.45))

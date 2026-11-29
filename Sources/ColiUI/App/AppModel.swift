@@ -20,7 +20,7 @@ final class AppModel {
     let updates: UpdatesViewModel
     let settings: AppSettings
     let notifier: Notifying
-    /// The socket this session talks to; Settings changes apply on the next launch.
+    /// The socket this session talks to; another engine or a Settings change reopens ColiUI.
     let socketPath: String
     /// The engine chosen when ColiUI opened (Settings › Docker engine).
     let engine: DetectedEngine
@@ -30,6 +30,18 @@ final class AppModel {
     let launchedEngineChoice: EngineChoice
     private let colimaInstalled: Bool
     private let engineInfoSource: EngineInfoSource?
+    /// The engine the chooser started ("Waiting for OrbStack…"), until one answers.
+    private(set) var awaitingEngine: DockerEngineKind?
+    /// Set just before ColiUI reopens on another engine; shows "Switching to …".
+    private(set) var switchingEngine: String?
+    /// Probes sockets and reopens the app; nil in tests that don't watch the engine.
+    private let engineProbe: (@Sendable ([String]) async -> Set<String>)?
+    private let relaunch: @MainActor () -> Void
+    private let environment: [String: String]
+    private let home: String
+    /// Checks in a row the engine in use didn't answer; one miss can be a restart in progress.
+    private var engineMisses = 0
+    private var engineWatchTask: Task<Void, Never>?
     var section: SidebarSection? = .containers
     /// Settings opens as a sheet over the main window.
     var isSettingsPresented = false
@@ -75,7 +87,11 @@ final class AppModel {
         runner: ContainerRunner? = nil,
         logSource: ContainerLogSource? = nil,
         inventory: DockerInventory? = nil,
-        events: (@Sendable () -> AsyncThrowingStream<Void, Error>)? = nil
+        events: (@Sendable () -> AsyncThrowingStream<Void, Error>)? = nil,
+        engineProbe: (@Sendable ([String]) async -> Set<String>)? = nil,
+        relaunch: @escaping @MainActor () -> Void = {},
+        environment: [String: String] = [:],
+        home: String = NSHomeDirectory()
     ) {
         self.containers = containers
         self.colima = colima
@@ -98,6 +114,10 @@ final class AppModel {
         self.logSource = logSource
         self.inventory = inventory
         self.events = events
+        self.engineProbe = engineProbe
+        self.relaunch = relaunch
+        self.environment = environment
+        self.home = home
         watchForAlerts()
     }
 
@@ -226,8 +246,10 @@ final class AppModel {
 
     static func live(settings: AppSettings = AppSettings()) -> AppModel {
         let profile = settings.defaultProfile
-        let engine = settings.resolvedEngine(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory(),
+        let environment = ProcessInfo.processInfo.environment
+        let engine = settings.resolvedEngine(environment: environment, home: NSHomeDirectory(),
                                              answers: UnixSocketTransport.answers)
+        if settings.engine == .automatic, engine.isAnswering { settings.lastEngineSocket = engine.socketPath }
         let socketPath = engine.socketPath
         let repository = DockerEngineRepository(transport: UnixSocketTransport(socketPath: socketPath))
         let containers = ContainersViewModel(repository: repository)
@@ -257,7 +279,10 @@ final class AppModel {
             runner: repository,
             logSource: DockerLogStream(socketPath: socketPath),
             inventory: repository,
-            events: { DockerEvents.containerEvents(socketPath: socketPath) }
+            events: { DockerEvents.containerEvents(socketPath: socketPath) },
+            engineProbe: { await UnixSocketTransport.answering(socketPaths: $0) },
+            relaunch: { AppRelauncher.relaunch() },
+            environment: environment
         )
     }
 
@@ -279,6 +304,7 @@ final class AppModel {
     func startPolling() {
         startEvents()
         startStats()
+        startEngineWatch()
         guard pollTask == nil else { return }
         // `docker system df` takes about a second, so measure once at launch and on demand.
         Task { await cleanup.scan() }
@@ -468,6 +494,74 @@ final class AppModel {
     func openEngineApp() {
         guard let engineApp else { return }
         NSWorkspace.shared.openApplication(at: engineApp, configuration: NSWorkspace.OpenConfiguration())
+    }
+
+    // MARK: Engine (EngineSetup.dc.html)
+
+    /// Automatic found no engine when ColiUI opened: the window asks the user to choose one.
+    var needsEngineChoice: Bool { engine.isNone }
+
+    var isColimaInstalled: Bool { colimaInstalled }
+
+    /// The installed app that runs an engine, for the chooser's Open button.
+    func installedApp(for kind: DockerEngineKind) -> URL? {
+        kind.appBundleIdentifier.flatMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }
+    }
+
+    /// The chooser's Start Colima / Open OrbStack: starts the engine, then waits for it to answer.
+    func startEngine(_ kind: DockerEngineKind) {
+        awaitingEngine = kind
+        if kind == .colima {
+            Task { await colima.perform(.start) }
+        } else if let app = installedApp(for: kind) {
+            NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
+        }
+    }
+
+    /// Settings › Reopen now: applies an engine, socket or profile change.
+    func reopenForSettings() {
+        let next = settings.resolvedEngine(environment: environment, home: home) { _ in false }
+        switchTo(name: settings.engine.kind?.displayName ?? (next.isNone ? "the new engine" : next.kind.displayName))
+    }
+
+    /// Every few seconds in Automatic: when the engine in use stops answering and another answers, reopen on it.
+    private func startEngineWatch() {
+        guard engineWatchTask == nil, engineProbe != nil, launchedEngineChoice == .automatic else { return }
+        engineWatchTask = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(4))
+                await checkForEngineTakeover()
+            }
+        }
+    }
+
+    func checkForEngineTakeover() async {
+        guard let engineProbe, switchingEngine == nil, !colima.isBusy else { return }
+        let candidates = [engine.socketPath] + DockerEngineKind.detectionOrder.compactMap {
+            $0.socket(home: home, profile: settings.defaultProfile)
+        }
+        let answering = await engineProbe(candidates)
+        if !engine.isNone, answering.contains(engine.socketPath) {
+            engineMisses = 0
+            return
+        }
+        engineMisses += 1
+        // A restarting engine misses one check; wait for a second before moving away from it.
+        guard engine.isNone || engineMisses >= 2,
+              let next = EngineDetection.takeover(from: engine, environment: environment, home: home,
+                                                  profile: settings.defaultProfile, preferred: settings.lastEngineSocket,
+                                                  answers: { answering.contains($0) })
+        else { return }
+        settings.lastEngineSocket = next.socketPath
+        switchTo(name: next.kind.displayName)
+    }
+
+    private func switchTo(name: String) {
+        switchingEngine = name
+        Task {
+            try? await Task.sleep(for: .milliseconds(900))
+            relaunch()
+        }
     }
 
     func performColima(_ action: ColimaAction) async {

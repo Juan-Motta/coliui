@@ -68,6 +68,12 @@ Each swatch shows the light value on the light window and the dark value on the 
 | ![greenPill](design/swatches/greenPill.svg) | `Palette.greenPill` | `#E7F6EC` / `rgba(48, 209, 88, 0.16)` |  |
 | ![orangePill](design/swatches/orangePill.svg) | `Palette.orangePill` | `#FEF3E7` / `rgba(255, 159, 10, 0.16)` |  |
 | ![rowSelected](design/swatches/rowSelected.svg) | `Palette.rowSelected` | `rgba(0, 102, 204, 0.1)` / `rgba(77, 163, 255, 0.18)` | Selected row in a card list (profiles). |
+| ![notice](design/swatches/notice.svg) | `Palette.notice` | `rgba(0, 102, 204, 0.06)` / `rgba(77, 163, 255, 0.12)` | A settings row that offers an action on a pending change (Reopen now). |
+| ![engineColima](design/swatches/engineColima.svg) | `Palette.engineColima` | `#3A3A3C` | The engine marks in the engine chooser: Colima, OrbStack, Docker Desktop, Rancher Desktop, custom socket. |
+| ![engineOrbStack](design/swatches/engineOrbStack.svg) | `Palette.engineOrbStack` | `#7C5CD6` |  |
+| ![engineDockerDesktop](design/swatches/engineDockerDesktop.svg) | `Palette.engineDockerDesktop` | `#0A6FD6` |  |
+| ![engineRancher](design/swatches/engineRancher.svg) | `Palette.engineRancher` | `#1E7F3C` |  |
+| ![engineCustom](design/swatches/engineCustom.svg) | `Palette.engineCustom` | `#AEAEB2` |  |
 | ![optionSelected](design/swatches/optionSelected.svg) | `Palette.optionSelected` | `#F6F9FE` / `rgba(77, 163, 255, 0.1)` | Cleanup option cards when selected. |
 | ![optionSelectedBorder](design/swatches/optionSelectedBorder.svg) | `Palette.optionSelectedBorder` | `rgba(0, 102, 204, 0.4)` / `rgba(77, 163, 255, 0.45)` |  |
 | ![destructive](design/swatches/destructive.svg) | `Palette.destructive` | `#C4320A` / `#E0451A` |  |

@@ -100,7 +100,8 @@ struct MenuBarView: View {
             Image(nsImage: Glyph.menuBarImage(dimmed: false, side: 24))
             VStack(alignment: .leading, spacing: 0) {
                 Text("ColiUI").font(.ui(14, .semibold))
-                Text(verbatim: model.usesColima ? "Profile: \(model.colima.profile)" : model.engineKind.displayName)
+                Text(verbatim: model.usesColima ? "Profile: \(model.colima.profile)"
+                     : model.needsEngineChoice ? "No Docker engine" : model.engineKind.displayName)
                     .font(.ui(11))
                     .foregroundStyle(Palette.sidebarSecondary)
             }

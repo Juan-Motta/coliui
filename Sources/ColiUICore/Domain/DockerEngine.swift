@@ -99,22 +99,42 @@ public struct DetectedEngine: Sendable, Equatable {
         self.socketPath = socketPath
         self.isAnswering = isAnswering
     }
+
+    /// Automatic found no engine answering: ColiUI asks the user to choose one (EngineSetup.dc.html).
+    public static let none = DetectedEngine(kind: .other, socketPath: "", isAnswering: false)
+
+    public var isNone: Bool { socketPath.isEmpty }
 }
 
 public enum EngineDetection {
     /// Settings › Engine › Automatic: a `unix://` DOCKER_HOST wins; otherwise the first engine whose socket
-    /// answers, in `detectionOrder`. With none answering it waits on Colima's socket, so starting Colima is picked up.
-    public static func automatic(environment: [String: String], home: String, profile: String,
+    /// answers, trying `preferred` (the engine used last) before `detectionOrder`. With none answering it
+    /// returns `.none`, and the user picks one.
+    public static func automatic(environment: [String: String], home: String, profile: String, preferred: String? = nil,
                                  answers: (String) -> Bool) -> DetectedEngine {
         if let host = environment["DOCKER_HOST"], host.hasPrefix("unix://") {
             let path = String(host.dropFirst("unix://".count))
             return DetectedEngine(kind: .owning(socketPath: path, home: home), socketPath: path, isAnswering: answers(path))
         }
-        for kind in DockerEngineKind.detectionOrder {
-            guard let path = kind.socket(home: home, profile: profile), answers(path) else { continue }
+        var candidates = DockerEngineKind.detectionOrder.compactMap { kind in
+            kind.socket(home: home, profile: profile).map { (kind, $0) }
+        }
+        if let index = candidates.firstIndex(where: { $0.1 == preferred }) {
+            candidates.insert(candidates.remove(at: index), at: 0)
+        }
+        for (kind, path) in candidates where answers(path) {
             return DetectedEngine(kind: kind, socketPath: path, isAnswering: true)
         }
-        return DetectedEngine(kind: .colima, socketPath: DockerEngineKind.colima.socket(home: home, profile: profile)!,
-                              isAnswering: false)
+        return .none
+    }
+
+    /// Automatic, while ColiUI runs: the engine to switch to when the one in use stopped answering and another
+    /// answers; nil to stay. Stopping Colima and starting OrbStack moves ColiUI to OrbStack.
+    public static func takeover(from current: DetectedEngine, environment: [String: String], home: String,
+                                profile: String, preferred: String? = nil, answers: (String) -> Bool) -> DetectedEngine? {
+        guard current.isNone || !answers(current.socketPath) else { return nil }
+        let next = automatic(environment: environment, home: home, profile: profile, preferred: preferred, answers: answers)
+        guard !next.isNone, next.isAnswering, next.socketPath != current.socketPath else { return nil }
+        return next
     }
 }

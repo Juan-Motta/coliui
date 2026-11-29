@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ColiUI — Choose an engine</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;color:#1D1D1F}
+.glass{background:rgba(255,255,255,0.6);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,0.8);box-shadow:inset 0 1px 0 rgba(255,255,255,0.7),0 4px 16px rgba(0,0,0,0.08)}
+.seg{height:26px;padding:0 12px;border:0;border-radius:13px;background:transparent;font-size:12px;font-family:inherit;color:#3A3A3C;cursor:pointer}
+.on{background:#FFFFFF;color:#1D1D1F;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,0.14)}
+.cap{font-size:12px;font-weight:600;color:#3A3A3C}
+.hint{font-size:11px;color:#6E6E73}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.nav{display:flex;align-items:center;gap:10px;height:30px;padding:0 8px;border-radius:8px;font-size:13px;color:#AEAEB2}
+.group{background:#FFFFFF;border:1px solid rgba(0,0,0,0.08);border-radius:14px;overflow:hidden}
+.er{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;box-sizing:border-box;border-top:1px solid rgba(0,0,0,0.06)}
+.er:first-child{border-top:0}
+.logo{flex:none;width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#FFFFFF}
+.tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px}
+.btn{flex:none;height:28px;padding:0 14px;border:0;border-radius:14px;background:rgba(0,0,0,0.06);font-size:12px;font-weight:500;font-family:inherit;color:#1D1D1F;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.tint{background:#0A6FD6;color:#FFFFFF;box-shadow:inset 0 1px 0 rgba(255,255,255,0.35),0 4px 14px rgba(0,102,204,0.3)}
+.link{background:transparent;color:#0066CC;padding:0 6px}
+.r{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 16px;box-sizing:border-box;font-size:13px;border-top:1px solid rgba(0,0,0,0.06)}
+.r:first-child{border-top:0}
+.sel{height:28px;border:0;border-radius:14px;background:rgba(0,0,0,0.05);padding:0 12px;font-size:12px;font-family:inherit;color:#1D1D1F}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{width:12px;height:12px;border-radius:50%;border:2px solid rgba(0,0,0,0.15);border-top-color:#0A6FD6;animation:spin .9s linear infinite}
+@media (prefers-reduced-motion: reduce){.spin{animation:none}}
+</style>
+</helmet>
+<div style="width: 1600px; height: 860px; box-sizing: border-box; padding: 28px 32px; background: linear-gradient(135deg, #BFD3EE 0%, #E6D7EC 50%, #CFE6DA 100%); display: flex; flex-direction: column; gap: 18px">
+
+<div style="display: flex; align-items: center; gap: 14px">
+<span style="font-size: 13px; font-weight: 600">State</span>
+<div role="group" aria-label="State" class="glass" style="display: inline-flex; gap: 2px; padding: 3px; border-radius: 16px">
+<sc-for list="{{states}}" as="s" hint-placeholder-count="3">
+<button class="{{s.cls}}" aria-pressed="{{s.active}}" onClick="{{s.pick}}">{{s.label}}</button>
+</sc-for>
+</div>
+<span class="hint" style="color: #3A3A3C">{{note}}</span>
+</div>
+
+<div style="flex: 1; display: flex; gap: 24px; align-items: flex-start">
+
+<!-- Main window: no engine answers -->
+<section aria-label="Main window" style="flex: none; width: 1000px; display: flex; flex-direction: column; gap: 8px">
+<span class="cap">Main window · Automatic, no engine answers</span>
+<div style="position: relative; height: 640px; display: flex; background: #FBFBFD; border: 1px solid rgba(0,0,0,0.12); border-radius: 20px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.18)">
+
+<div style="flex: 0 0 240px; background: #FFFFFF; border-right: 1px solid rgba(0,0,0,0.08); padding: 14px 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div aria-hidden="true" style="display: flex; gap: 8px; padding: 0 6px">
+<span style="width: 12px; height: 12px; border-radius: 50%; background: #FF5F57"></span>
+<span style="width: 12px; height: 12px; border-radius: 50%; background: #FEBC2E"></span>
+<span style="width: 12px; height: 12px; border-radius: 50%; background: #28C840"></span>
+</div>
+<div style="background: rgba(0,0,0,0.04); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 11px; font-weight: 600; color: #5E5E63; letter-spacing: 0.04em">{{side.kicker}}</span>
+<span style="display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: {{side.color}}"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: {{side.dot}}"></span>{{side.state}}</span>
+</div>
+<span style="font-size: 14px; font-weight: 600">{{side.title}}</span>
+<span style="font-size: 12px; color: #5E5E63">{{side.detail}}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; font-weight: 600; color: #5E5E63; padding: 0 8px 6px; letter-spacing: 0.04em">DOCKER</span>
+<div class="nav">Containers</div><div class="nav">Images</div><div class="nav">Volumes</div><div class="nav">Networks</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 11px; font-weight: 600; color: #5E5E63; padding: 0 8px 6px; letter-spacing: 0.04em">SYSTEM</span>
+<div class="nav">Cleanup</div>
+<div class="nav" style="color: #1D1D1F">Settings</div>
+</div>
+</div>
+
+<main style="flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 24px">
+<div style="width: 520px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center">
+<svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#AEAEB2" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"></path><path d="M3 7l9 5 9-5M12 12v10"></path></svg>
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Choose your Docker engine</h2>
+<p style="margin: 0; font-size: 13px; color: #6E6E73; line-height: 1.5">No engine is running. Start the one you use and ColiUI connects to it as soon as it answers.</p>
+</div>
+<div class="group">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<div class="er">
+<span class="logo" style="background: {{r.color}}">{{r.letter}}</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600">{{r.name}}<span class="tag" style="color: {{r.tagColor}}; background: {{r.tagBg}}">{{r.tag}}</span></span>
+<span class="hint">{{r.detail}}</span>
+</div>
+<sc-if value="{{r.waiting}}" hint-placeholder-val="{{false}}"><span style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #3A3A3C"><span class="spin" aria-hidden="true"></span>Waiting for {{r.name}}…</span></sc-if>
+<sc-if value="{{r.idle}}" hint-placeholder-val="{{true}}"><button class="{{r.btnCls}}" onClick="{{r.act}}">{{r.action}}</button></sc-if>
+</div>
+</sc-for>
+</div>
+<span class="hint" style="text-align: center">Already running one? ColiUI checks every few seconds. Change the engine any time in Settings › General.</span>
+</div>
+</main>
+
+<sc-if value="{{switching}}" hint-placeholder-val="{{false}}">
+<div style="position: absolute; inset: 0; background: rgba(251,251,253,0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center">
+<div style="background: #FFFFFF; border: 1px solid rgba(0,0,0,0.08); border-radius: 16px; box-shadow: 0 18px 50px rgba(0,0,0,0.16); padding: 20px 24px; display: flex; align-items: center; gap: 14px; width: 360px; box-sizing: border-box">
+<span class="spin" aria-hidden="true" style="width: 18px; height: 18px"></span>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14px; font-weight: 600">Switching to OrbStack</span>
+<span style="font-size: 12px; color: #6E6E73">ColiUI reopens in a moment. Your containers keep running.</span>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+</section>
+
+<!-- Settings: engine changed -->
+<section aria-label="Settings, engine changed" style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<span class="cap">Settings › General · picking another engine</span>
+<div style="background: #F5F5F7; border: 1px solid rgba(0,0,0,0.12); border-radius: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.18); padding: 22px 24px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: #6E6E73; padding: 0 6px">Docker engine</span>
+<div class="group">
+<label class="r">Engine<select class="sel"><option>OrbStack</option></select></label>
+<div class="r" style="align-items: flex-start; flex-direction: column; gap: 6px">Docker socket
+<span class="mono" style="width: 100%; box-sizing: border-box; height: 30px; display: flex; align-items: center; border-radius: 10px; background: rgba(0,0,0,0.05); padding: 0 10px; color: #3A3A3C">~/.orbstack/run/docker.sock</span></div>
+<div class="r" style="background: rgba(0,102,204,0.06)">
+<span style="font-size: 12px; color: #3A3A3C">ColiUI reopens to switch to OrbStack.</span>
+<button class="btn tint">Reopen now</button>
+</div>
+</div>
+<span class="hint" style="padding: 0 6px; line-height: 1.5">Automatic uses the engine that's running. With several running, it keeps the one you used last; with none, it asks you to choose.</span>
+</div>
+<span class="hint" style="color: #3A3A3C; line-height: 1.5">The same switch happens on its own in Automatic: stop Colima and start OrbStack, and ColiUI moves to OrbStack. It reopens only when the engine changes.</span>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":860}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { step: 'choose' };
+  }
+  renderVals() {
+    const step = this.state.step;
+    const installed = { tag: 'Installed', tagColor: '#1E7F3C', tagBg: 'rgba(40,200,64,0.14)' };
+    const missing = { tag: 'Not installed', tagColor: '#6E6E73', tagBg: 'rgba(0,0,0,0.06)' };
+    const engines = [
+      { key: 'colima', name: 'Colima', letter: 'C', color: '#3A3A3C', ...installed, detail: 'Profile default · ~/.colima/default', action: 'Start Colima', primary: true },
+      { key: 'orbstack', name: 'OrbStack', letter: 'O', color: '#7C5CD6', ...installed, detail: 'Starts and stops in OrbStack', action: 'Open OrbStack', primary: true },
+      { key: 'desktop', name: 'Docker Desktop', letter: 'D', color: '#0A6FD6', ...missing, detail: 'docker.com', action: 'Get it ↗', primary: false },
+      { key: 'rancher', name: 'Rancher Desktop', letter: 'R', color: '#1E7F3C', ...missing, detail: 'rancherdesktop.io', action: 'Get it ↗', primary: false },
+      { key: 'custom', name: 'Custom socket', letter: '~', color: '#AEAEB2', tag: 'Advanced', tagColor: '#6E6E73', tagBg: 'rgba(0,0,0,0.06)', detail: 'Any Docker Engine socket, for example over SSH', action: 'Set up…', primary: false }
+    ];
+    const rows = engines.map((e) => {
+      const waiting = step !== 'choose' && e.key === 'orbstack';
+      return { ...e, waiting, idle: !waiting,
+        btnCls: e.primary ? 'btn' : (e.key === 'custom' ? 'btn' : 'btn link'),
+        act: () => { if (e.key === 'orbstack') this.setState({ step: 'waiting' }); } };
+    });
+    const side = step === 'switching'
+      ? { kicker: 'ORBSTACK', state: 'Running', color: '#1E7F3C', dot: '#28C840', title: 'OrbStack', detail: 'Engine 29.8.2 · 10 CPU · 7.8 GiB' }
+      : { kicker: 'DOCKER', state: 'Not running', color: '#6E6E73', dot: '#AEAEB2', title: 'No engine running', detail: 'Choose one to start' };
+    const notes = {
+      choose: 'Shown when Automatic finds no engine answering. Installed engines start from here; missing ones link to their site.',
+      waiting: 'After Open OrbStack: the row waits until OrbStack answers. Nothing else changes.',
+      switching: 'OrbStack answered: ColiUI reopens on it. Same overlay when another engine takes over in Automatic.'
+    };
+    const states = [['choose', 'Nothing running'], ['waiting', 'Waiting for OrbStack'], ['switching', 'Switching']].map(([key, label]) => ({
+      label, active: step === key ? 'true' : 'false', cls: step === key ? 'seg on' : 'seg',
+      pick: () => this.setState({ step: key })
+    }));
+    return { states, rows, side, switching: step === 'switching', note: notes[step] };
+  }
+}
+</script>
+</body>
+</html>

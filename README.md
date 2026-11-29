@@ -37,7 +37,7 @@ ColiUI needs **macOS 26** or later on Apple silicon. It's signed and notarized b
 
 ## Works with your Docker engine
 
-ColiUI finds the engine by itself: a `unix://` `DOCKER_HOST` if you set one, otherwise the first engine that answers, in this order.
+ColiUI uses the engine that's running: a `unix://` `DOCKER_HOST` if you set one, otherwise the engine that answers. With several running it keeps the one you used last; with none, it asks you to choose and starts it for you. Stop one engine and start another, and ColiUI reopens on the new one by itself.
 
 | Engine | What you get |
 | --- | --- |
@@ -47,7 +47,7 @@ ColiUI finds the engine by itself: a `unix://` `DOCKER_HOST` if you set one, oth
 | **Rancher Desktop** | The same, with **Open Rancher Desktop** |
 | **Custom socket** | Any Docker Engine socket you point it at |
 
-To pick one yourself: **Settings › General › Docker engine** (Automatic, an engine, or Custom socket…). The change applies the next time ColiUI opens.
+To pick one yourself: **Settings › General › Docker engine** (Automatic, an engine, or Custom socket…), then **Reopen now**.
 
 ## Updates
 
@@ -120,7 +120,7 @@ Releases, signing and updates: [docs/RELEASING.md](docs/RELEASING.md). Design sy
 
 ## How it works
 
-ColiUI talks to the Docker Engine API directly over the engine's Unix socket, and to the `colima` CLI for the VM. Automatic uses a `unix://` `DOCKER_HOST` when set, otherwise the first socket that answers: Colima (`~/.colima/<profile>/docker.sock`), Docker Desktop (`~/.docker/run/docker.sock`), OrbStack (`~/.orbstack/run/docker.sock`), Rancher Desktop (`~/.rd/docker.sock`). No Docker CLI is needed.
+ColiUI talks to the Docker Engine API directly over the engine's Unix socket, and to the `colima` CLI for the VM. Automatic uses a `unix://` `DOCKER_HOST` when set, otherwise a socket that answers (the one used last first): Colima (`~/.colima/<profile>/docker.sock`), Docker Desktop (`~/.docker/run/docker.sock`), OrbStack (`~/.orbstack/run/docker.sock`), Rancher Desktop (`~/.rd/docker.sock`). No Docker CLI is needed.
 
 ```
 Sources/

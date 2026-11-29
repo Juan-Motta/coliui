@@ -82,8 +82,17 @@ private func freshDefaults() -> UserDefaults {
         let settings = AppSettings(defaults: freshDefaults(), loginItem: FakeLoginItem(isEnabled: false))
         settings.engine = .custom
         settings.socketPath = "  "
-        #expect(settings.resolvedEngine(environment: [:], home: "/Users/me") { _ in false }.socketPath
-                == "/Users/me/.colima/default/docker.sock")
+        #expect(settings.resolvedEngine(environment: [:], home: "/Users/me") { _ in false } == .none)
+    }
+
+    @Test func automaticRemembersTheEngineItLastConnectedTo() {
+        let defaults = freshDefaults()
+        let settings = AppSettings(defaults: defaults, loginItem: FakeLoginItem(isEnabled: false))
+        #expect(settings.lastEngineSocket == nil)
+        settings.lastEngineSocket = "/Users/me/.orbstack/run/docker.sock"
+        let reopened = AppSettings(defaults: defaults, loginItem: FakeLoginItem(isEnabled: false))
+        #expect(reopened.lastEngineSocket == "/Users/me/.orbstack/run/docker.sock")
+        #expect(reopened.resolvedEngine(environment: [:], home: "/Users/me") { _ in true }.kind == .orbStack)
     }
 
     @Test func aCustomSocketExpandsTheHomeFolder() {

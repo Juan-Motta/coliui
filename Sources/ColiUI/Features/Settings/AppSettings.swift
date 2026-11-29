@@ -105,18 +105,21 @@ final class AppSettings {
         static let startColima = "startColimaOnOpen", showInDock = "showInDock", profile = "defaultProfile"
         static let socket = "socketPath", stats = "statsInterval", theme = "theme", notifications = "notifications"
         static let engine = "engine", menuBarLimit = "menuBarLimit", favorites = "favorites"
+        static let lastEngine = "lastEngineSocket"
     }
 
     static let defaultNotifications: Set<NotificationKind> = [.containerCrashed, .restartLoop, .colimaStopped, .diskAlmostFull]
 
     var startColimaOnOpen: Bool { didSet { defaults.set(startColimaOnOpen, forKey: Key.startColima) } }
     var showInDock: Bool { didSet { defaults.set(showInDock, forKey: Key.showInDock) } }
-    /// Applies the next time ColiUI opens.
+    /// Applies when ColiUI reopens.
     var defaultProfile: String { didSet { defaults.set(defaultProfile, forKey: Key.profile) } }
-    /// Which Docker engine to talk to. Applies the next time ColiUI opens.
+    /// Which Docker engine to talk to. Applies when ColiUI reopens (Settings offers Reopen now).
     var engine: EngineChoice { didSet { defaults.set(engine.rawValue, forKey: Key.engine) } }
-    /// The socket for Engine › Custom socket. Applies the next time ColiUI opens.
+    /// The socket for Engine › Custom socket. Applies when ColiUI reopens.
     var socketPath: String { didSet { defaults.set(socketPath, forKey: Key.socket) } }
+    /// The socket Automatic last connected to; it wins when several engines answer.
+    var lastEngineSocket: String? { didSet { defaults.set(lastEngineSocket, forKey: Key.lastEngine) } }
     var statsInterval: StatsInterval { didSet { defaults.set(statsInterval.rawValue, forKey: Key.stats) } }
     /// Settings › General › Menu bar › Containers to show.
     var menuBarLimit: MenuBarLimit { didSet { defaults.set(menuBarLimit.rawValue, forKey: Key.menuBarLimit) } }
@@ -146,6 +149,7 @@ final class AppSettings {
         // Before engines, a non-empty socket overrode detection; keep that for people who set one.
         engine = defaults.string(forKey: Key.engine).flatMap(EngineChoice.init)
             ?? (savedSocket.trimmingCharacters(in: .whitespaces).isEmpty ? .automatic : .custom)
+        lastEngineSocket = defaults.string(forKey: Key.lastEngine)
         statsInterval = defaults.string(forKey: Key.stats).flatMap(StatsInterval.init) ?? .twoSeconds
         theme = defaults.string(forKey: Key.theme).flatMap(AppTheme.init) ?? .system
         menuBarLimit = defaults.string(forKey: Key.menuBarLimit).flatMap(MenuBarLimit.init) ?? .eight
@@ -197,12 +201,14 @@ final class AppSettings {
     func resolvedEngine(environment: [String: String], home: String, answers: (String) -> Bool) -> DetectedEngine {
         switch engine {
         case .automatic:
-            return EngineDetection.automatic(environment: environment, home: home, profile: defaultProfile, answers: answers)
+            return EngineDetection.automatic(environment: environment, home: home, profile: defaultProfile,
+                                             preferred: lastEngineSocket, answers: answers)
         case .custom:
             let custom = socketPath.trimmingCharacters(in: .whitespaces)
             // An empty field means nothing to connect to; detect instead.
             guard !custom.isEmpty else {
-                return EngineDetection.automatic(environment: environment, home: home, profile: defaultProfile, answers: answers)
+                return EngineDetection.automatic(environment: environment, home: home, profile: defaultProfile,
+                                                 preferred: lastEngineSocket, answers: answers)
             }
             let path = custom.hasPrefix("~") ? home + custom.dropFirst() : custom
             // A saved Colima socket keeps Colima's controls (S7).

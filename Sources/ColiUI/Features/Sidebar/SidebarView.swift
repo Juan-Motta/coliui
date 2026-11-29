@@ -27,6 +27,9 @@ struct MainWindow: View {
         HStack(spacing: 0) {
             SidebarPanel()
             Group {
+                if model.needsEngineChoice {
+                    EngineChooserView()
+                } else {
                 switch model.section ?? .containers {
                 case .containers:
                     if let detail = model.detail {
@@ -44,6 +47,7 @@ struct MainWindow: View {
                     VolumesView()
                 case .networks:
                     NetworksView()
+                }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -79,6 +83,13 @@ struct MainWindow: View {
         .onAppear { model.mainWindowOpened() }
         .onDisappear { model.mainWindowClosed() }
         .onChange(of: model.settings.theme) { model.applySystemSettings() }
+        // EngineSetup.dc.html: another engine took over, or Settings › Reopen now.
+        .overlay {
+            if let name = model.switchingEngine {
+                EngineSwitchOverlay(name: name).zIndex(20)
+            }
+        }
+        .animation(.easeOut(duration: 0.18), value: model.switchingEngine)
         .overlay {
             if let operation = model.profiles.operation {
                 ZStack {
@@ -151,16 +162,20 @@ struct SidebarPanel: View {
                 .foregroundStyle(Palette.sidebarSecondary)
                 .padding(.horizontal, 8)
                 .padding(.bottom, 6)
+            // With no engine (EngineSetup.dc.html) the sections have nothing to show, so they're dimmed.
+            let dimmed = model.needsEngineChoice
             ForEach(items, id: \.0) { section, count in
                 Button { model.select(section) } label: {
                     SidebarRowLabel(
                         icon: section.icon,
                         title: section.title,
-                        trailing: count,
-                        isSelected: (model.section ?? .containers) == section
+                        trailing: dimmed ? nil : count,
+                        isSelected: !dimmed && (model.section ?? .containers) == section,
+                        isDimmed: dimmed
                     )
                 }
                 .buttonStyle(.plain)
+                .disabled(dimmed)
                 .accessibilityAddTraits((model.section ?? .containers) == section ? .isSelected : [])
             }
         }
@@ -173,14 +188,15 @@ struct SidebarRowLabel: View {
     let title: String
     let trailing: String?
     let isSelected: Bool
+    var isDimmed = false
 
     var body: some View {
         Hoverable { hovered in
             HStack(spacing: 10) {
-                LineIcon(kind: icon).icon(isSelected ? Palette.accent : Palette.sidebarSecondary, size: 16)
+                LineIcon(kind: icon).icon(isSelected ? Palette.accent : isDimmed ? Palette.grayDot : Palette.sidebarSecondary, size: 16)
                 Text(title)
                     .font(.ui(13, isSelected ? .semibold : .regular))
-                    .foregroundStyle(Palette.text)
+                    .foregroundStyle(isDimmed ? Palette.grayDot : Palette.text)
                 Spacer(minLength: 0)
                 if let trailing {
                     Text(trailing).font(.ui(12)).foregroundStyle(Palette.sidebarSecondary)
@@ -188,7 +204,7 @@ struct SidebarRowLabel: View {
             }
             .padding(.horizontal, 8)
             .frame(height: 30)
-            .background(isSelected ? Palette.selected : hovered ? Palette.hoverSubtle : .clear, in: .rect(cornerRadius: 8))
+            .background(isSelected ? Palette.selected : hovered && !isDimmed ? Palette.hoverSubtle : .clear, in: .rect(cornerRadius: 8))
             .contentShape(.rect(cornerRadius: 8))
         }
     }
@@ -217,7 +233,8 @@ struct EngineCard: View {
                 .foregroundStyle(running ? Palette.greenText : Palette.sidebarSecondary)
             }
             Text(verbatim: running ? name : "No engine running").font(.ui(14, .semibold))
-            Text(verbatim: running ? model.engineInfo?.summary ?? "" : "Start Colima, Docker Desktop or OrbStack")
+            Text(verbatim: running ? model.engineInfo?.summary ?? ""
+                : model.needsEngineChoice ? "Choose one to start" : "Start Colima, Docker Desktop or OrbStack")
                 .font(.ui(12))
                 .foregroundStyle(Palette.sidebarSecondary)
                 .lineLimit(2)

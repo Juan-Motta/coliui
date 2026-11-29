@@ -53,6 +53,12 @@ public struct UnixSocketTransport: HTTPTransport {
         return true
     }
 
+    /// The sockets that accept a connection, probed off the concurrency pool.
+    public static func answering(socketPaths: [String]) async -> Set<String> {
+        let paths = Array(Set(socketPaths.filter { !$0.isEmpty }))
+        return (try? await BlockingIO.run { Set(paths.filter { answers(socketPath: $0) }) }) ?? []
+    }
+
     /// Opens a connected socket; `timeoutSeconds == 0` means reads may block indefinitely (event streams).
     static func connect(socketPath: String, timeoutSeconds: Int) throws -> Int32 {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)

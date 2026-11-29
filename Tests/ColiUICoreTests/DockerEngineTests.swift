@@ -25,9 +25,42 @@ import Testing
         #expect(found.socketPath == "/Users/me/.colima/work/docker.sock")
     }
 
-    @Test func withNothingAnsweringItWaitsOnColima() {
+    @Test func withNothingAnsweringItFindsNoEngine() {
         let found = EngineDetection.automatic(environment: [:], home: home, profile: "default") { _ in false }
-        #expect(found == DetectedEngine(kind: .colima, socketPath: "/Users/me/.colima/default/docker.sock", isAnswering: false))
+        #expect(found == .none)
+        #expect(found.isNone)
+        #expect(!DetectedEngine(kind: .colima, socketPath: "/Users/me/.colima/default/docker.sock", isAnswering: false).isNone)
+    }
+
+    @Test func theEngineUsedLastWinsWhenSeveralAnswer() {
+        let orb = "/Users/me/.orbstack/run/docker.sock"
+        let found = EngineDetection.automatic(environment: [:], home: home, profile: "default", preferred: orb) { _ in true }
+        #expect(found == DetectedEngine(kind: .orbStack, socketPath: orb, isAnswering: true))
+
+        // Not answering, or not one Automatic knows: the usual order.
+        let stopped = EngineDetection.automatic(environment: [:], home: home, profile: "default", preferred: orb) { $0 != orb }
+        #expect(stopped.kind == .colima)
+        let unknown = EngineDetection.automatic(environment: [:], home: home, profile: "default", preferred: "/tmp/d.sock") { _ in true }
+        #expect(unknown.kind == .colima)
+    }
+
+    @Test func anotherEngineTakesOverOnlyWhenTheOneInUseStopsAnswering() {
+        let colima = DetectedEngine(kind: .colima, socketPath: "/Users/me/.colima/default/docker.sock", isAnswering: true)
+        let orb = "/Users/me/.orbstack/run/docker.sock"
+        func takeover(from current: DetectedEngine, answering: Set<String>, environment: [String: String] = [:]) -> DetectedEngine? {
+            EngineDetection.takeover(from: current, environment: environment, home: home, profile: "default") { answering.contains($0) }
+        }
+        // Colima still answers: stay, even with OrbStack running too.
+        #expect(takeover(from: colima, answering: [colima.socketPath, orb]) == nil)
+        // Colima stopped, OrbStack answers: move to OrbStack.
+        #expect(takeover(from: colima, answering: [orb]) == DetectedEngine(kind: .orbStack, socketPath: orb, isAnswering: true))
+        // Nothing answers: stay and wait.
+        #expect(takeover(from: colima, answering: []) == nil)
+        // No engine at launch, then one starts.
+        #expect(takeover(from: .none, answering: [orb])?.kind == .orbStack)
+        // DOCKER_HOST pins the socket: nothing to move to.
+        let pinned = DetectedEngine(kind: .other, socketPath: "/tmp/d.sock", isAnswering: true)
+        #expect(takeover(from: pinned, answering: [orb], environment: ["DOCKER_HOST": "unix:///tmp/d.sock"]) == nil)
     }
 
     @Test func aUnixDockerHostStillWinsAndIsNamedByItsPath() {
@@ -46,8 +79,8 @@ import Testing
 
         // A tcp:// host isn't a socket ColiUI can use, so detection carries on.
         let tcp = EngineDetection.automatic(environment: ["DOCKER_HOST": "tcp://1.2.3.4:2375"],
-                                            home: home, profile: "default") { _ in false }
-        #expect(tcp.kind == .colima)
+                                            home: home, profile: "default") { $0 == "/Users/me/.orbstack/run/docker.sock" }
+        #expect(tcp.kind == .orbStack)
     }
 
     @Test func socketPathsNameTheirEngine() {

@@ -160,10 +160,19 @@ private struct GeneralSettings: View {
                         PillPicker(selection: $settings.statsInterval, options: StatsInterval.allCases.map { ($0, $0.rawValue) })
                     }
                     if pendingRelaunch {
-                        RowNote("Engine, socket and profile changes apply the next time ColiUI opens.", color: Palette.secondary)
+                        // EngineSetup.dc.html: every adapter is built on the socket, so a change reopens ColiUI.
+                        SettingsRow {
+                            Text(verbatim: reopenNote(settings))
+                                .font(.ui(12))
+                                .foregroundStyle(Palette.tertiary)
+                            Spacer()
+                            Button { model.reopenForSettings() } label: { Text("Reopen now") }
+                                .buttonStyle(TintButtonStyle(compact: true))
+                        }
+                        .background(Palette.notice)
                     }
                 }
-                Text("Automatic picks the first engine that answers: Colima, then Docker Desktop, OrbStack and Rancher Desktop. Changes apply on the next launch.")
+                Text("Automatic uses the engine that's running. With several running, it keeps the one you used last; with none, it asks you to choose.")
                     .font(.ui(11))
                     .foregroundStyle(Palette.secondary)
                     .padding(.horizontal, 6)
@@ -208,6 +217,18 @@ private struct GeneralSettings: View {
         }
     }
 
+    /// "ColiUI reopens to switch to OrbStack."
+    private func reopenNote(_ settings: AppSettings) -> String {
+        if settings.engine != model.launchedEngineChoice {
+            let name = settings.engine == .automatic ? "Automatic" : settings.engine.kind?.displayName ?? "the custom socket"
+            return "ColiUI reopens to switch to \(name)."
+        }
+        if settings.engine == .custom, Self.expanded(settings.socketPath) != model.socketPath {
+            return "ColiUI reopens to use the new socket."
+        }
+        return "ColiUI reopens to use profile \(settings.defaultProfile)."
+    }
+
     /// "Automatic (OrbStack)" names what Automatic found when ColiUI opened.
     private func title(of choice: EngineChoice) -> String {
         guard choice == .automatic, model.launchedEngineChoice == .automatic, model.engine.isAnswering else { return choice.title }
@@ -221,17 +242,17 @@ private struct GeneralSettings: View {
     }
 
     private func shown(_ path: String?) -> String {
-        guard let path, !path.isEmpty else { return "Detected when ColiUI opens" }
+        guard let path, !path.isEmpty else { return model.needsEngineChoice ? "No engine running" : "Detected when ColiUI opens" }
         let home = NSHomeDirectory()
         return path.hasPrefix(home + "/") ? "~" + path.dropFirst(home.count) : path
     }
 
     private func socketHint(_ choice: EngineChoice) -> String {
         if choice == .custom { return "Any Docker Engine socket, for example one forwarded over SSH." }
-        guard choice == model.launchedEngineChoice else { return "Used the next time ColiUI opens." }
+        guard choice == model.launchedEngineChoice else { return "Used when ColiUI reopens." }
         if model.usesColima { return "Detected automatically from the active profile." }
         if !model.engine.isAnswering && model.engineInfo == nil {
-            return "No engine answered when ColiUI opened. Start one, then reopen ColiUI."
+            return "No engine is running. ColiUI connects to the first one you start."
         }
         let name = model.engineKind.displayName
         return model.engineKind.appBundleIdentifier == nil
